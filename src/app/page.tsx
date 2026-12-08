@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -46,6 +47,12 @@ export default function Home() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-12">
       <h1 className="text-3xl font-bold">Zerkalo Dushanbe</h1>
       <p className="mt-2 text-gray-600">Системаи заказ, анбор ва ҳисоботи насби оина</p>
+      <Link
+        href="/login"
+        className="mt-6 inline-block rounded-md bg-teal-700 px-5 py-3 font-semibold text-white"
+      >
+        Ворид шудан
+      </Link>
 
       <div className="mt-6 rounded-lg border border-gray-200 p-4">
         <Suspense fallback={<p className="text-sm text-gray-500">Санҷиши база…</p>}>
