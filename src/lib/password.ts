@@ -7,7 +7,8 @@ const R = 8;
 const P = 1;
 const KEY_LENGTH = 64;
 
-export const MIN_PASSWORD_LENGTH = 8;
+// One limit for the site form and the create-user script.
+export { MIN_PASSWORD_LENGTH } from "./auth-form.ts";
 
 function derive(password: string, salt: Buffer, options: ScryptOptions): Promise<Buffer> {
   return new Promise((resolve, reject) => {
