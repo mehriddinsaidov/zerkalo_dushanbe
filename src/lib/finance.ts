@@ -4,6 +4,7 @@
 export type Commission =
   | { type: "percent"; value: number } // basis points: 3000 = 30%
   | { type: "per_m2"; value: number } // diram per m2
+  | { type: "fixed"; value: number } // diram per order
   | null;
 
 export interface OrderMoneyInput {
@@ -34,6 +35,8 @@ export function calculateOrderMoney(input: OrderMoneyInput): OrderMoney {
     masterShare = Math.round((Math.max(grossProfit, 0) * input.commission.value) / 10000);
   } else if (input.commission?.type === "per_m2") {
     masterShare = Math.round(input.totalM2 * input.commission.value);
+  } else if (input.commission?.type === "fixed") {
+    masterShare = input.commission.value;
   }
 
   return {

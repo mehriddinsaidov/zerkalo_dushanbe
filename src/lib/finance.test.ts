@@ -45,3 +45,20 @@ test("loss-making order gives the master nothing on percent", () => {
   assert.equal(r.masterShare, 0);
   assert.equal(r.netProfit, -10000);
 });
+
+test("fixed commission: the same amount whatever the profit", () => {
+  const r = calculateOrderMoney({
+    received: 100000,
+    materials: [{ qty: 2, unitCost: 15000 }],
+    otherExpenses: 5000,
+    totalM2: 2,
+    commission: { type: "fixed", value: 20000 },
+  });
+  assert.deepEqual(r, {
+    materialCost: 30000,
+    totalCost: 35000,
+    grossProfit: 65000,
+    masterShare: 20000,
+    netProfit: 45000,
+  });
+});

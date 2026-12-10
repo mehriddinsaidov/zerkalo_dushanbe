@@ -17,7 +17,7 @@ import {
 import { sql } from "drizzle-orm";
 
 export const userRole = pgEnum("user_role", ["owner", "admin", "master", "client"]);
-export const commissionType = pgEnum("commission_type", ["percent", "per_m2"]);
+export const commissionType = pgEnum("commission_type", ["percent", "per_m2", "fixed"]);
 export const orderSource = pgEnum("order_source", [
   "instagram",
   "whatsapp",
@@ -49,11 +49,14 @@ const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull(
 export const users = pgTable("users", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: text("name").notNull(),
+  lastName: text("last_name"),
   phone: text("phone").notNull().unique(),
+  email: text("email"),
   passwordHash: text("password_hash"),
   role: userRole("role").notNull(),
   commissionType: commissionType("commission_type"),
-  // percent: basis points (3000 = 30%); per_m2: diram per m2
+  // fixed: diram per order; percent: basis points (3000 = 30%); per_m2: diram per m2.
+  // NULL with percent or per_m2: the rate from settings (commission_percent, commission_per_m2).
   commissionValue: integer("commission_value"),
   telegramId: bigint("telegram_id", { mode: "number" }),
   active: boolean("active").notNull().default(true),

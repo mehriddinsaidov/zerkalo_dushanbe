@@ -3,7 +3,7 @@
 -- All money is stored as integers in diram (1 somoni = 100 diram).
 
 CREATE TYPE user_role AS ENUM ('owner','admin','master','client');
-CREATE TYPE commission_type AS ENUM ('percent','per_m2');
+CREATE TYPE commission_type AS ENUM ('percent','per_m2','fixed');
 CREATE TYPE order_source AS ENUM ('instagram','whatsapp','phone','website','referral');
 CREATE TYPE order_status AS ENUM ('new','measuring','confirmed','production','installation','completed','cancelled');
 CREATE TYPE client_type AS ENUM ('home','office','cafe','other');
@@ -16,7 +16,9 @@ CREATE TYPE payment_method AS ENUM ('cash','card','wallet');
 CREATE TABLE users (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name text NOT NULL,
+  last_name text,
   phone text NOT NULL UNIQUE,
+  email text,
   password_hash text,
   role user_role NOT NULL,
   commission_type commission_type,
@@ -25,7 +27,9 @@ CREATE TABLE users (
   active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON COLUMN users.commission_value IS 'percent: basis points (3000 = 30%); per_m2: diram per m2';
+COMMENT ON COLUMN users.commission_value IS
+  'fixed: diram per order; percent: basis points (3000 = 30%); per_m2: diram per m2. NULL with percent or per_m2: use the rate from settings (commission_percent, commission_per_m2)';
+CREATE UNIQUE INDEX users_email_idx ON users (lower(email)) WHERE email IS NOT NULL;
 
 CREATE TABLE clients (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -140,6 +144,7 @@ CREATE TABLE payments (
 );
 CREATE INDEX payments_order_idx ON payments(order_id);
 
+-- Keys used by the app: commission_percent (basis points), commission_per_m2 (diram per m2).
 CREATE TABLE settings (
   key text PRIMARY KEY,
   value jsonb NOT NULL,
@@ -157,7 +162,7 @@ GROUP BY p.id;
 -- Order money formula from the roadmap (also in src/lib/finance.ts):
 --   cost   = materials (qty x unit_cost) + other expenses
 --   gross  = received - cost
---   master = gross x percent (or m2 x rate)
+--   master = gross x percent (or m2 x rate, or a fixed amount)
 --   net    = gross - master
 CREATE VIEW order_finance AS
 WITH mat AS (
@@ -197,9 +202,11 @@ SELECT *,
   ROUND(CASE master_commission_type
     WHEN 'percent' THEN GREATEST(gross_profit, 0) * master_commission_value / 10000.0
     WHEN 'per_m2' THEN total_m2 * master_commission_value
+    WHEN 'fixed' THEN master_commission_value
     ELSE 0 END) AS master_share,
   gross_profit - ROUND(CASE master_commission_type
     WHEN 'percent' THEN GREATEST(gross_profit, 0) * master_commission_value / 10000.0
     WHEN 'per_m2' THEN total_m2 * master_commission_value
+    WHEN 'fixed' THEN master_commission_value
     ELSE 0 END) AS net_profit
 FROM calc;
